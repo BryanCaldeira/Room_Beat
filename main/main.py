@@ -3,6 +3,7 @@ import time
 from lib import ili9341
 from lib.dht_sensor import read_sensor
 from lib.display import LCD
+from lib.fg_sensor import read_battery
 
 lcd = LCD()
 
@@ -11,6 +12,9 @@ BLACK = ili9341.color565(0, 0, 0)
 GRAY = ili9341.color565(80, 80, 80)
 RED = ili9341.color565(255, 50, 50)
 BLUE = ili9341.color565(40, 160, 255)
+
+READ_INTERVAL = 30 * 60  # 30 mins between readings
+RETRY_INTERVAL = 5  # seconds to wait after a failed reading
 
 lcd.clear(BLACK)
 
@@ -31,10 +35,19 @@ lcd.large_text(28, 147, "HUMIDITY", BLUE, scale=2)
 # What is currently on screen, so we only redraw what changed
 shown_temp = None
 shown_humidity = None
+shown_battery = None
 shown_error = False
 
 while True:
     temp, humidity = read_sensor()
+    _, percentage = read_battery()  # voltage isn't shown
+
+    # Battery level in the top right corner, right-aligned
+    level = "--" if percentage is None else percentage
+    battery_text = "{:>4}".format("{}%".format(level))
+    if battery_text != shown_battery:
+        lcd.large_text(246, 10, battery_text, WHITE, scale=2)
+        shown_battery = battery_text
 
     if temp is not None:
         if shown_error:
@@ -42,9 +55,9 @@ while True:
             shown_error = False
 
         # Pad to a fixed width so a shorter value covers a longer old one
-        number = "{:.1f}".format(temp)
+        number = str(temp)
         temp_text = "{:<7}".format(number + " C")
-        humidity_text = "{:<7}".format("{:.1f} %".format(humidity))
+        humidity_text = "{:<7}".format("{} %".format(humidity))
 
         # large_text paints its own black background, so no clearing is needed
         if temp_text != shown_temp:
@@ -63,4 +76,5 @@ while True:
         lcd.text(28, 228, "Sensor read error", RED)
         shown_error = True
 
-    time.sleep(1)
+    # Retry soon after an error, so a bad read doesn't last 30 minutes
+    time.sleep(RETRY_INTERVAL if temp is None else READ_INTERVAL)

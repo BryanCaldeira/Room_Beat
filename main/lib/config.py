@@ -16,4 +16,9 @@ LCD_DC = 22
 LCD_RST = 21
 LCD_BL = 19
 
+# Digital Humidity & Temperature Sensor
 DHT_IN = 2
+
+# Fuel Guage Sensor
+FG_SDA = 25
+FG_SCL = 26
