@@ -10,15 +10,8 @@ def read_sensor():
     try:
         sensor.measure()
 
-        # temperature() and humidity() can drop the decimal part,
-        # so build the values from the raw bytes the sensor sent
-        data = sensor.buf
-        temperature = data[2] + (data[3] & 0x0F) / 10
-        if data[3] & 0x80:  # sign bit: below zero
-            temperature = -temperature
-        humidity = data[0] + data[1] / 10
-
-        print("Raw DHT11 bytes:", list(data))
+        temperature = int(sensor.temperature())
+        humidity = int(sensor.humidity())
 
         return temperature, humidity
 
